@@ -2,7 +2,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -64,14 +64,35 @@ def get_employees(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=100),
     active_only: bool = False,
+    department: str | None = Query(default=None, max_length=100),
+    search: str | None = Query(default=None, max_length=100),
     db: Session = Depends(get_db),
 ):
-    """Retrieve employees with pagination and optional active filtering."""
+    """Retrieve employees with pagination, filtering, and search."""
 
     statement = select(Employee)
 
     if active_only:
         statement = statement.where(Employee.is_active.is_(True))
+
+    if department and department.strip():
+        statement = statement.where(
+            Employee.department.ilike(department.strip())
+        )
+
+    if search and search.strip():
+        search_term = f"%{search.strip()}%"
+
+        statement = statement.where(
+            or_(
+                Employee.employee_number.ilike(search_term),
+                Employee.first_name.ilike(search_term),
+                Employee.last_name.ilike(search_term),
+                Employee.email.ilike(search_term),
+                Employee.department.ilike(search_term),
+                Employee.job_title.ilike(search_term),
+            )
+        )
 
     statement = statement.order_by(Employee.id).offset(skip).limit(limit)
 

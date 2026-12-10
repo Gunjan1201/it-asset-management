@@ -1,5 +1,5 @@
-
 from collections.abc import Generator
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,6 +11,7 @@ from it_asset_management.database.dependencies import get_db
 from it_asset_management.main import app
 from it_asset_management.models.roles import UserRole
 from it_asset_management.models.user import User
+from it_asset_management.security import create_access_token
 
 
 @pytest.fixture
@@ -293,8 +294,8 @@ def test_inactive_employee_cannot_receive_asset(
 
     assert assignment_response.status_code == 400
     assert (
-        assignment_response.json()["detail"]
-        == "Cannot assign an asset to an inactive employee."
+    assignment_response.json()["error"]["message"]
+    == "Cannot assign an asset to an inactive employee."
     )
 
 
@@ -451,3 +452,187 @@ def test_admin_can_delete_asset(
     )
 
     assert deleted_asset_response.status_code == 404
+
+
+def test_protected_endpoint_rejects_unauthenticated_request(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that requests without authentication are rejected."""
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/assets/")
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_protected_endpoint_rejects_invalid_token(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that an invalid JWT cannot access protected endpoints."""
+
+    with TestClient(app) as client:
+        client.headers.update(
+            {"Authorization": "Bearer invalid.token.value"}
+        )
+
+        response = client.get("/api/v1/assets/")
+
+    assert response.status_code == 401
+
+
+def test_protected_endpoint_rejects_expired_token(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that expired JWTs cannot access protected endpoints."""
+
+    expired_token = create_access_token(
+        subject="1",
+        expires_delta=timedelta(seconds=-1),
+    )
+
+    with TestClient(app) as client:
+        client.headers.update(
+            {"Authorization": f"Bearer {expired_token}"}
+        )
+
+        response = client.get("/api/v1/assets/")
+
+    assert response.status_code == 401
+
+
+def test_inactive_user_cannot_login_or_use_existing_token(
+    api_clients: dict[str, TestClient],
+    tmp_path,
+):
+    """Verify that inactive users cannot authenticate or access the API."""
+
+    technician_client = api_clients["technician"]
+
+    # Connect to the same isolated database used by the API fixture.
+    test_engine = create_engine(
+        f"sqlite:///{tmp_path / 'test_api.db'}",
+        connect_args={"check_same_thread": False},
+    )
+
+    try:
+        # Deactivate the technician directly in the test database.
+        with Session(test_engine) as db:
+            technician = db.scalar(
+                select(User).where(
+                    User.email == "technician@example.com"
+                )
+            )
+
+            assert technician is not None
+
+            technician.is_active = False
+            db.commit()
+
+        # An existing token must no longer work.
+        existing_token_response = technician_client.get(
+            "/api/v1/assets/"
+        )
+
+        assert existing_token_response.status_code == 401
+
+        # An inactive user must not be able to log in again.
+        with TestClient(app) as login_client:
+            login_response = login_client.post(
+                "/api/v1/users/login",
+                data={
+                    "username": "technician@example.com",
+                    "password": "TechnicianPassword123!",
+                },
+            )
+
+        assert login_response.status_code == 403
+
+    finally:
+        test_engine.dispose()
+
+
+def test_public_registration_cannot_create_admin(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that public registration cannot assign the admin role."""
+
+    client = api_clients["technician"]
+
+    response = client.post(
+        "/api/v1/users/register",
+        json={
+            "email": "unauthorized-admin@example.com",
+            "full_name": "Unauthorized Administrator",
+            "password": "SecurePassword123!",
+            "role": "admin",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["role"] == "it_technician"
+
+
+def test_employees_can_be_filtered_by_department(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that employees can be filtered by department."""
+
+    client = api_clients["admin"]
+
+    create_employee(client)
+
+    response = client.get(
+        "/api/v1/employees/",
+        params={"department": "it"},
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["department"] == "IT"
+
+
+def test_employees_can_be_searched(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that employee search matches names and other fields."""
+
+    client = api_clients["admin"]
+
+    employee_id = create_employee(client)
+
+    response = client.get(
+        "/api/v1/employees/",
+        params={"search": "john"},
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["id"] == employee_id
+
+
+def test_employee_filters_can_be_combined(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that department, active status, and search work together."""
+
+    client = api_clients["admin"]
+
+    employee_id = create_employee(client)
+
+    response = client.get(
+        "/api/v1/employees/",
+        params={
+            "department": "IT",
+            "active_only": True,
+            "search": "john",
+            "skip": 0,
+            "limit": 10,
+        },
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["id"] == employee_id
+
+

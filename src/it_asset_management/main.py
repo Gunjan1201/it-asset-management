@@ -1,6 +1,9 @@
 
 from fastapi import FastAPI
 
+from it_asset_management.exception_handlers import (
+    register_exception_handlers,
+)
 from it_asset_management.routers.asset import router as asset_router
 from it_asset_management.routers.assignment import router as assignment_router
 from it_asset_management.routers.employee import router as employee_router
@@ -11,6 +14,8 @@ app = FastAPI(
     description="REST API for managing IT assets, employees, and assignments.",
     version="1.0.0",
 )
+
+register_exception_handlers(app)
 
 
 @app.get("/health", tags=["Health"])
