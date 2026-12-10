@@ -73,45 +73,26 @@ class AssetCreate(AssetBase):
 class AssetUpdate(BaseModel):
     """Schema used when updating an existing asset."""
 
-    name: str | None = Field(
-        default=None,
-        min_length=2,
-        max_length=100,
-    )
-
+    name: str | None = Field(default=None, min_length=2, max_length=100)
     category: AssetCategory | None = None
-
-    manufacturer: str | None = Field(
-        default=None,
-        max_length=50,
-    )
-
-    model_number: str | None = Field(
-        default=None,
-        max_length=100,
-    )
-
-    serial_number: str | None = Field(
-        default=None,
-        max_length=100,
-    )
-
-    purchase_price: Decimal | None = Field(
-        default=None,
-        ge=0,
-        decimal_places=2,
-    )
-
+    manufacturer: str | None = Field(default=None, max_length=50)
+    model_number: str | None = Field(default=None, max_length=100)
+    serial_number: str | None = Field(default=None, max_length=100)
+    purchase_price: Decimal | None = Field(default=None, ge=0, decimal_places=2)
     purchase_date: date | None = None
-
     warranty_expiry: date | None = None
-
     status: AssetStatus | None = None
+    description: str | None = Field(default=None, max_length=500)
 
-    description: str | None = Field(
-        default=None,
-        max_length=500,
-    )
+    @model_validator(mode="after")
+    def validate_non_nullable_fields(self):
+        required_fields = ("name", "category", "status")
+
+        for field in required_fields:
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null.")
+
+        return self
 
 
 class AssetResponse(AssetBase):
