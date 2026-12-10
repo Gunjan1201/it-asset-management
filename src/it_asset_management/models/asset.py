@@ -1,11 +1,15 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Date, DateTime, Enum, Integer, Numeric, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from it_asset_management.database.connection import Base
 from it_asset_management.models.enums import AssetCategory, AssetStatus
+
+if TYPE_CHECKING:
+    from it_asset_management.models.asset_assignment import AssetAssignment
 
 
 class Asset(Base):
@@ -76,14 +80,18 @@ class Asset(Base):
     )
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
-        nullable=False,
+    DateTime(timezone=True),
+    default=lambda: datetime.now(UTC),
+    nullable=False,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
-        onupdate=lambda: datetime.now(UTC),
-        nullable=False,
+    DateTime(timezone=True),
+    default=lambda: datetime.now(UTC),
+    onupdate=lambda: datetime.now(UTC),
+    nullable=False,
+    )
+
+    assignments: Mapped[list["AssetAssignment"]] = relationship(
+        back_populates="asset",
     )
