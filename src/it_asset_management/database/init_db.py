@@ -1,4 +1,5 @@
 from it_asset_management.database.connection import Base, engine
+from it_asset_management.models.user import User  # noqa: F401
 
 
 def initialize_database() -> None:

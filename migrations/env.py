@@ -8,6 +8,7 @@ from it_asset_management.database.connection import DATABASE_URL, Base
 from it_asset_management.models.asset import Asset  # noqa: F401
 from it_asset_management.models.asset_assignment import AssetAssignment  # noqa: F401
 from it_asset_management.models.employee import Employee  # noqa: F401
+from it_asset_management.models.user import User  # noqa: F401
 
 config = context.config
 
