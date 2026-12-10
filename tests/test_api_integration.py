@@ -636,3 +636,130 @@ def test_employee_filters_can_be_combined(
     assert response.json()[0]["id"] == employee_id
 
 
+
+def test_assignments_can_be_filtered_by_employee(api_clients):
+    client = api_clients["admin"]
+
+    employee_id = create_employee(client)
+    asset_id = create_asset(client)
+
+    response = client.post(
+        "/api/v1/assignments/",
+        json={
+            "employee_id": employee_id,
+            "asset_id": asset_id,
+        },
+    )
+    assert response.status_code == 201
+
+    response = client.get(
+        "/api/v1/assignments/",
+        params={"employee_id": employee_id},
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["employee_id"] == employee_id
+
+
+def test_assignments_can_be_filtered_by_asset(api_clients):
+    client = api_clients["admin"]
+
+    employee_id = create_employee(client)
+    asset_id = create_asset(client)
+
+    response = client.post(
+        "/api/v1/assignments/",
+        json={
+            "employee_id": employee_id,
+            "asset_id": asset_id,
+        },
+    )
+    assert response.status_code == 201
+
+    response = client.get(
+        "/api/v1/assignments/",
+        params={"asset_id": asset_id},
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["asset_id"] == asset_id
+
+
+def test_assignments_can_be_filtered_by_returned_status(api_clients):
+    client = api_clients["admin"]
+
+    employee_id = create_employee(client)
+    asset_id = create_asset(client)
+
+    assignment_response = client.post(
+        "/api/v1/assignments/",
+        json={
+            "employee_id": employee_id,
+            "asset_id": asset_id,
+        },
+    )
+    assert assignment_response.status_code == 201
+
+    assignment_id = assignment_response.json()["id"]
+
+    return_response = client.post(
+        f"/api/v1/assignments/{assignment_id}/return"
+    )
+    assert return_response.status_code == 200
+
+    active_response = client.get(
+        "/api/v1/assignments/",
+        params={"active_only": True},
+    )
+
+    returned_response = client.get(
+        "/api/v1/assignments/",
+        params={"returned_only": True},
+    )
+
+    assert active_response.status_code == 200
+    assert returned_response.status_code == 200
+
+    assert all(
+        item["id"] != assignment_id
+        for item in active_response.json()
+    )
+
+    assert any(
+        item["id"] == assignment_id
+        for item in returned_response.json()
+    )
+
+
+def test_assignment_filters_can_be_combined(api_clients):
+    client = api_clients["admin"]
+
+    employee_id = create_employee(client)
+    asset_id = create_asset(client)
+
+    assignment_response = client.post(
+        "/api/v1/assignments/",
+        json={
+            "employee_id": employee_id,
+            "asset_id": asset_id,
+        },
+    )
+    assert assignment_response.status_code == 201
+
+    response = client.get(
+        "/api/v1/assignments/",
+        params={
+            "employee_id": employee_id,
+            "asset_id": asset_id,
+            "active_only": True,
+            "skip": 0,
+            "limit": 10,
+        },
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["employee_id"] == employee_id
+    assert response.json()[0]["asset_id"] == asset_id
