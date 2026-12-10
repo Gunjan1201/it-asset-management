@@ -29,6 +29,15 @@ def health_check() -> dict[str, str]:
     """Check whether the API is running."""
     return {"status": "healthy"}
 
+@app.get("/", tags=["Root"])
+async def root():
+    return {
+        "message": "Welcome to the IT Asset Management API",
+        "status": "running",
+        "docs": "/docs",
+        "health": "/health",
+    }
+
 
 app.include_router(asset_router)
 app.include_router(employee_router)
