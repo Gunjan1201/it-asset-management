@@ -6,8 +6,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from it_asset_management.database.auth import get_current_user
 from it_asset_management.database.dependencies import get_db
+from it_asset_management.database.permissions import (
+    require_admin,
+    require_it_access,
+)
 from it_asset_management.models.employee import Employee
 from it_asset_management.models.user import User
 from it_asset_management.schemas.employee import (
@@ -29,7 +32,7 @@ router = APIRouter(
 )
 def create_employee(
     employee_data: EmployeeCreate,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
     db: Session = Depends(get_db),
 ):
     """Create a new employee."""
@@ -57,7 +60,7 @@ def create_employee(
     response_model=list[EmployeeResponse],
 )
 def get_employees(
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_it_access)],
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=100),
     active_only: bool = False,
@@ -81,7 +84,7 @@ def get_employees(
 )
 def get_employee(
     employee_id: int,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_it_access)],
     db: Session = Depends(get_db),
 ):
     """Retrieve an employee by ID."""
@@ -104,7 +107,7 @@ def get_employee(
 def update_employee(
     employee_id: int,
     employee_data: EmployeeUpdate,
-    current_user: Annotated[User, Depends(get_current_user)],
+    current_user: Annotated[User, Depends(require_admin)],
     db: Session = Depends(get_db),
 ):
     """Update an existing employee."""

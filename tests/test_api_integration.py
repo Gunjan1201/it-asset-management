@@ -3,17 +3,21 @@ from collections.abc import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from it_asset_management.database.connection import Base
 from it_asset_management.database.dependencies import get_db
 from it_asset_management.main import app
+from it_asset_management.models.roles import UserRole
+from it_asset_management.models.user import User
 
 
 @pytest.fixture
-def client(tmp_path) -> Generator[TestClient, None, None]:
-    """Provide an authenticated API client with an isolated test database."""
+def api_clients(
+    tmp_path,
+) -> Generator[dict[str, TestClient], None, None]:
+    """Provide admin and technician clients using an isolated test database."""
 
     database_file = tmp_path / "test_api.db"
 
@@ -36,40 +40,86 @@ def client(tmp_path) -> Generator[TestClient, None, None]:
 
     app.dependency_overrides[get_db] = override_get_db
 
-    test_client = TestClient(app)
+    admin_client = TestClient(app)
+    technician_client = TestClient(app)
 
-    # Register a test user.
-    registration_response = test_client.post(
+    # Register the administrator account.
+    admin_registration = admin_client.post(
         "/api/v1/users/register",
         json={
-            "email": "testuser@example.com",
-            "full_name": "Test User",
-            "password": "TestPassword123!",
+            "email": "admin@example.com",
+            "full_name": "Test Administrator",
+            "password": "AdminPassword123!",
         },
     )
 
-    assert registration_response.status_code == 201
+    assert admin_registration.status_code == 201
 
-    # Log in and retrieve an access token.
-    login_response = test_client.post(
+    # Register the technician account.
+    technician_registration = technician_client.post(
+        "/api/v1/users/register",
+        json={
+            "email": "technician@example.com",
+            "full_name": "Test Technician",
+            "password": "TechnicianPassword123!",
+        },
+    )
+
+    assert technician_registration.status_code == 201
+
+    # Promote the test administrator directly in the test database.
+    # Public registration must never allow users to choose their own role.
+    with TestSessionLocal() as db:
+        admin_user = db.scalar(
+            select(User).where(User.email == "admin@example.com")
+        )
+
+        assert admin_user is not None
+
+        admin_user.role = UserRole.ADMIN
+        db.commit()
+
+    # Log in as administrator.
+    admin_login = admin_client.post(
         "/api/v1/users/login",
         data={
-            "username": "testuser@example.com",
-            "password": "TestPassword123!",
+            "username": "admin@example.com",
+            "password": "AdminPassword123!",
         },
     )
 
-    assert login_response.status_code == 200
+    assert admin_login.status_code == 200
 
-    access_token = login_response.json()["access_token"]
+    admin_token = admin_login.json()["access_token"]
 
-    # Authenticate all subsequent API requests.
-    test_client.headers.update(
-        {"Authorization": f"Bearer {access_token}"}
+    admin_client.headers.update(
+        {"Authorization": f"Bearer {admin_token}"}
     )
 
-    yield test_client
+    # Log in as IT technician.
+    technician_login = technician_client.post(
+        "/api/v1/users/login",
+        data={
+            "username": "technician@example.com",
+            "password": "TechnicianPassword123!",
+        },
+    )
 
+    assert technician_login.status_code == 200
+
+    technician_token = technician_login.json()["access_token"]
+
+    technician_client.headers.update(
+        {"Authorization": f"Bearer {technician_token}"}
+    )
+
+    yield {
+        "admin": admin_client,
+        "technician": technician_client,
+    }
+
+    admin_client.close()
+    technician_client.close()
     app.dependency_overrides.clear()
     test_engine.dispose()
 
@@ -117,8 +167,12 @@ def create_asset(client: TestClient) -> int:
     return response.json()["id"]
 
 
-def test_complete_asset_assignment_lifecycle(client: TestClient):
+def test_complete_asset_assignment_lifecycle(
+    api_clients: dict[str, TestClient],
+):
     """Test employee creation, assignment, return, and reassignment."""
+
+    client = api_clients["admin"]
 
     employee_id = create_employee(client)
     asset_id = create_asset(client)
@@ -209,8 +263,12 @@ def test_complete_asset_assignment_lifecycle(client: TestClient):
     assert len(active_response.json()) == 1
 
 
-def test_inactive_employee_cannot_receive_asset(client: TestClient):
+def test_inactive_employee_cannot_receive_asset(
+    api_clients: dict[str, TestClient],
+):
     """Verify that deactivated employees cannot receive new assets."""
+
+    client = api_clients["admin"]
 
     employee_id = create_employee(client)
     asset_id = create_asset(client)
@@ -240,8 +298,12 @@ def test_inactive_employee_cannot_receive_asset(client: TestClient):
     )
 
 
-def test_duplicate_employee_is_rejected(client: TestClient):
+def test_duplicate_employee_is_rejected(
+    api_clients: dict[str, TestClient],
+):
     """Verify that duplicate employee records are rejected."""
+
+    client = api_clients["admin"]
 
     create_employee(client)
 
@@ -259,8 +321,12 @@ def test_duplicate_employee_is_rejected(client: TestClient):
     assert duplicate_response.status_code == 409
 
 
-def test_employee_can_be_retrieved_and_filtered(client: TestClient):
+def test_employee_can_be_retrieved_and_filtered(
+    api_clients: dict[str, TestClient],
+):
     """Verify employee retrieval and active employee filtering."""
+
+    client = api_clients["admin"]
 
     employee_id = create_employee(client)
 
@@ -271,10 +337,12 @@ def test_employee_can_be_retrieved_and_filtered(client: TestClient):
     assert response.json()["employee_number"] == "EMP-4001"
 
     # Deactivate the employee.
-    client.patch(
+    update_response = client.patch(
         f"/api/v1/employees/{employee_id}",
         json={"is_active": False},
     )
+
+    assert update_response.status_code == 200
 
     # Filter active employees.
     active_response = client.get(
@@ -287,3 +355,99 @@ def test_employee_can_be_retrieved_and_filtered(client: TestClient):
         employee_data["is_active"]
         for employee_data in active_response.json()
     )
+
+
+def test_technician_cannot_create_employee(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that IT technicians cannot create employees."""
+
+    client = api_clients["technician"]
+
+    response = client.post(
+        "/api/v1/employees/",
+        json={
+            "employee_number": "EMP-5001",
+            "first_name": "Jane",
+            "last_name": "Doe",
+            "email": "jane.doe@company.com",
+            "department": "IT",
+        },
+    )
+
+    assert response.status_code == 403
+
+
+def test_technician_cannot_update_employee(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that IT technicians cannot update employees."""
+
+    admin_client = api_clients["admin"]
+    technician_client = api_clients["technician"]
+
+    employee_id = create_employee(admin_client)
+
+    response = technician_client.patch(
+        f"/api/v1/employees/{employee_id}",
+        json={"is_active": False},
+    )
+
+    assert response.status_code == 403
+
+
+def test_technician_can_view_employees(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that IT technicians can view employee records."""
+
+    admin_client = api_clients["admin"]
+    technician_client = api_clients["technician"]
+
+    employee_id = create_employee(admin_client)
+
+    response = technician_client.get(
+        f"/api/v1/employees/{employee_id}"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["id"] == employee_id
+
+
+def test_technician_cannot_delete_asset(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that IT technicians cannot delete assets."""
+
+    admin_client = api_clients["admin"]
+    technician_client = api_clients["technician"]
+
+    asset_id = create_asset(admin_client)
+
+    response = technician_client.delete(
+        f"/api/v1/assets/{asset_id}"
+    )
+
+    assert response.status_code == 403
+
+
+def test_admin_can_delete_asset(
+    api_clients: dict[str, TestClient],
+):
+    """Verify that administrators can delete assets."""
+
+    client = api_clients["admin"]
+
+    asset_id = create_asset(client)
+
+    response = client.delete(
+        f"/api/v1/assets/{asset_id}"
+    )
+
+    assert response.status_code == 204
+
+    deleted_asset_response = client.get(
+        f"/api/v1/assets/{asset_id}"
+    )
+
+    assert deleted_asset_response.status_code == 404
