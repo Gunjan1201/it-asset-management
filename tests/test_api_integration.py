@@ -71,9 +71,7 @@ def api_clients(
     # Promote the test administrator directly in the test database.
     # Public registration must never allow users to choose their own role.
     with TestSessionLocal() as db:
-        admin_user = db.scalar(
-            select(User).where(User.email == "admin@example.com")
-        )
+        admin_user = db.scalar(select(User).where(User.email == "admin@example.com"))
 
         assert admin_user is not None
 
@@ -93,9 +91,7 @@ def api_clients(
 
     admin_token = admin_login.json()["access_token"]
 
-    admin_client.headers.update(
-        {"Authorization": f"Bearer {admin_token}"}
-    )
+    admin_client.headers.update({"Authorization": f"Bearer {admin_token}"})
 
     # Log in as IT technician.
     technician_login = technician_client.post(
@@ -110,9 +106,7 @@ def api_clients(
 
     technician_token = technician_login.json()["access_token"]
 
-    technician_client.headers.update(
-        {"Authorization": f"Bearer {technician_token}"}
-    )
+    technician_client.headers.update({"Authorization": f"Bearer {technician_token}"})
 
     yield {
         "admin": admin_client,
@@ -221,9 +215,7 @@ def test_complete_asset_assignment_lifecycle(
     assert duplicate_response.status_code == 409
 
     # Return the asset.
-    return_response = client.post(
-        f"/api/v1/assignments/{assignment_id}/return"
-    )
+    return_response = client.post(f"/api/v1/assignments/{assignment_id}/return")
 
     assert return_response.status_code == 200
     assert return_response.json()["returned_at"] is not None
@@ -235,9 +227,7 @@ def test_complete_asset_assignment_lifecycle(
     assert asset_response.json()["status"] == "available"
 
     # Returning the same assignment again should fail.
-    second_return_response = client.post(
-        f"/api/v1/assignments/{assignment_id}/return"
-    )
+    second_return_response = client.post(f"/api/v1/assignments/{assignment_id}/return")
 
     assert second_return_response.status_code == 409
 
@@ -294,8 +284,8 @@ def test_inactive_employee_cannot_receive_asset(
 
     assert assignment_response.status_code == 400
     assert (
-    assignment_response.json()["error"]["message"]
-    == "Cannot assign an asset to an inactive employee."
+        assignment_response.json()["error"]["message"]
+        == "Cannot assign an asset to an inactive employee."
     )
 
 
@@ -352,10 +342,7 @@ def test_employee_can_be_retrieved_and_filtered(
     )
 
     assert active_response.status_code == 200
-    assert all(
-        employee_data["is_active"]
-        for employee_data in active_response.json()
-    )
+    assert all(employee_data["is_active"] for employee_data in active_response.json())
 
 
 def test_technician_cannot_create_employee(
@@ -407,9 +394,7 @@ def test_technician_can_view_employees(
 
     employee_id = create_employee(admin_client)
 
-    response = technician_client.get(
-        f"/api/v1/employees/{employee_id}"
-    )
+    response = technician_client.get(f"/api/v1/employees/{employee_id}")
 
     assert response.status_code == 200
     assert response.json()["id"] == employee_id
@@ -425,9 +410,7 @@ def test_technician_cannot_delete_asset(
 
     asset_id = create_asset(admin_client)
 
-    response = technician_client.delete(
-        f"/api/v1/assets/{asset_id}"
-    )
+    response = technician_client.delete(f"/api/v1/assets/{asset_id}")
 
     assert response.status_code == 403
 
@@ -441,15 +424,11 @@ def test_admin_can_delete_asset(
 
     asset_id = create_asset(client)
 
-    response = client.delete(
-        f"/api/v1/assets/{asset_id}"
-    )
+    response = client.delete(f"/api/v1/assets/{asset_id}")
 
     assert response.status_code == 204
 
-    deleted_asset_response = client.get(
-        f"/api/v1/assets/{asset_id}"
-    )
+    deleted_asset_response = client.get(f"/api/v1/assets/{asset_id}")
 
     assert deleted_asset_response.status_code == 404
 
@@ -472,9 +451,7 @@ def test_protected_endpoint_rejects_invalid_token(
     """Verify that an invalid JWT cannot access protected endpoints."""
 
     with TestClient(app) as client:
-        client.headers.update(
-            {"Authorization": "Bearer invalid.token.value"}
-        )
+        client.headers.update({"Authorization": "Bearer invalid.token.value"})
 
         response = client.get("/api/v1/assets/")
 
@@ -492,9 +469,7 @@ def test_protected_endpoint_rejects_expired_token(
     )
 
     with TestClient(app) as client:
-        client.headers.update(
-            {"Authorization": f"Bearer {expired_token}"}
-        )
+        client.headers.update({"Authorization": f"Bearer {expired_token}"})
 
         response = client.get("/api/v1/assets/")
 
@@ -519,9 +494,7 @@ def test_inactive_user_cannot_login_or_use_existing_token(
         # Deactivate the technician directly in the test database.
         with Session(test_engine) as db:
             technician = db.scalar(
-                select(User).where(
-                    User.email == "technician@example.com"
-                )
+                select(User).where(User.email == "technician@example.com")
             )
 
             assert technician is not None
@@ -530,9 +503,7 @@ def test_inactive_user_cannot_login_or_use_existing_token(
             db.commit()
 
         # An existing token must no longer work.
-        existing_token_response = technician_client.get(
-            "/api/v1/assets/"
-        )
+        existing_token_response = technician_client.get("/api/v1/assets/")
 
         assert existing_token_response.status_code == 401
 
@@ -636,7 +607,6 @@ def test_employee_filters_can_be_combined(
     assert response.json()[0]["id"] == employee_id
 
 
-
 def test_assignments_can_be_filtered_by_employee(api_clients):
     client = api_clients["admin"]
 
@@ -704,9 +674,7 @@ def test_assignments_can_be_filtered_by_returned_status(api_clients):
 
     assignment_id = assignment_response.json()["id"]
 
-    return_response = client.post(
-        f"/api/v1/assignments/{assignment_id}/return"
-    )
+    return_response = client.post(f"/api/v1/assignments/{assignment_id}/return")
     assert return_response.status_code == 200
 
     active_response = client.get(
@@ -722,15 +690,9 @@ def test_assignments_can_be_filtered_by_returned_status(api_clients):
     assert active_response.status_code == 200
     assert returned_response.status_code == 200
 
-    assert all(
-        item["id"] != assignment_id
-        for item in active_response.json()
-    )
+    assert all(item["id"] != assignment_id for item in active_response.json())
 
-    assert any(
-        item["id"] == assignment_id
-        for item in returned_response.json()
-    )
+    assert any(item["id"] == assignment_id for item in returned_response.json())
 
 
 def test_assignment_filters_can_be_combined(api_clients):

@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -56,14 +55,10 @@ def assign_asset(
         raise EmployeeNotFoundError("Employee not found.")
 
     if not employee.is_active:
-        raise EmployeeInactiveError(
-            "Cannot assign an asset to an inactive employee."
-        )
+        raise EmployeeInactiveError("Cannot assign an asset to an inactive employee.")
 
     if asset.status != AssetStatus.AVAILABLE:
-        raise AssetNotAvailableError(
-            "Asset is not available for assignment."
-        )
+        raise AssetNotAvailableError("Asset is not available for assignment.")
 
     active_assignment = db.scalar(
         select(AssetAssignment).where(
@@ -73,9 +68,7 @@ def assign_asset(
     )
 
     if active_assignment is not None:
-        raise AssetNotAvailableError(
-            "Asset already has an active assignment."
-        )
+        raise AssetNotAvailableError("Asset already has an active assignment.")
 
     assignment = AssetAssignment(
         asset_id=asset.id,
@@ -104,9 +97,7 @@ def return_asset(
         raise AssignmentNotFoundError("Assignment not found.")
 
     if assignment.returned_at is not None:
-        raise AssignmentAlreadyReturnedError(
-            "This asset has already been returned."
-        )
+        raise AssignmentAlreadyReturnedError("This asset has already been returned.")
 
     assignment.returned_at = datetime.now(UTC)
     assignment.asset.status = AssetStatus.AVAILABLE

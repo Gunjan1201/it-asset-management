@@ -1,4 +1,3 @@
-
 import logging
 
 from fastapi import FastAPI, HTTPException
@@ -80,9 +79,7 @@ def test_validation_exception_handler():
     response_data = response.json()
 
     assert response_data["success"] is False
-    assert response_data["error"]["message"] == (
-        "Request validation failed."
-    )
+    assert response_data["error"]["message"] == ("Request validation failed.")
     assert len(response_data["error"]["details"]) == 2
 
 

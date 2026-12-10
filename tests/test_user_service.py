@@ -1,4 +1,3 @@
-
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -149,4 +148,3 @@ def test_authenticate_user_rejects_inactive_user(db_session):
             email="technician@example.com",
             password="StrongPassword123!",
         )
-

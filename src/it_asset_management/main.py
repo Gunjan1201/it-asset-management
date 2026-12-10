@@ -1,4 +1,3 @@
-
 from fastapi import FastAPI
 
 from it_asset_management.exception_handlers import (
@@ -9,6 +8,7 @@ from it_asset_management.middleware import request_logging_middleware
 from it_asset_management.routers.asset import router as asset_router
 from it_asset_management.routers.assignment import router as assignment_router
 from it_asset_management.routers.employee import router as employee_router
+from it_asset_management.routers.external_api import router as external_api_router
 from it_asset_management.routers.user import router as user_router
 
 configure_logging()
@@ -34,3 +34,4 @@ app.include_router(asset_router)
 app.include_router(employee_router)
 app.include_router(assignment_router)
 app.include_router(user_router)
+app.include_router(external_api_router)

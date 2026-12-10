@@ -1,0 +1,18 @@
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: it-asset-management:1.0
+
+    container_name: it-asset-management-api
+
+    env_file:
+      - .env
+
+    ports:
+      - "8000:8000"
+
+    restart: unless-stopped

@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 
 from sqlalchemy import Boolean, DateTime, Enum, Integer, String

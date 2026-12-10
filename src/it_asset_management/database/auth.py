@@ -1,4 +1,3 @@
-
 from typing import Annotated, Any
 
 import jwt
@@ -10,9 +9,7 @@ from it_asset_management.database.dependencies import get_db
 from it_asset_management.models.user import User
 from it_asset_management.security import decode_access_token
 
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="/api/v1/users/login"
-)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/users/login")
 
 
 def get_current_user(

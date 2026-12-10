@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -32,9 +31,7 @@ def create_access_token(
     settings = get_settings()
 
     if expires_delta is None:
-        expires_delta = timedelta(
-            minutes=settings.access_token_expire_minutes
-        )
+        expires_delta = timedelta(minutes=settings.access_token_expire_minutes)
 
     now = datetime.now(UTC)
     expire = now + expires_delta
