@@ -1,100 +1,138 @@
+# IT Asset Management System
 
-# IT Asset Management API
+A RESTful IT Asset Management API built with Python and FastAPI. The application manages IT assets, employees, asset assignments, and user authentication, with PostgreSQL persistence and Docker-based deployment.
 
-A RESTful API built with Python and FastAPI for managing IT assets, employees, and asset assignments. The application includes JWT authentication, role-based access control, database migrations, input validation, and automated testing.
+**Live API:** https://it-asset-management-api-zxv9.onrender.com
 
-## Features
+**API Documentation:** https://it-asset-management-api-zxv9.onrender.com/docs
 
-- **Asset Management:** Create, view, update, delete, and track IT assets.
-- **Employee Management:** Manage employee records and department information.
-- **Asset Assignments:** Assign assets to employees and record returns.
-- **Authentication:** Secure registration and login using JWT access tokens.
-- **Password Security:** Argon2 password hashing.
-- **Role-Based Access Control:** Separate administrator and IT technician permissions.
-- **Admin Bootstrap:** Secure CLI process for creating the initial administrator.
-- **Pagination and Filtering:** Filter and search assets, employees, and assignments.
-- **Database Migrations:** Manage database schema changes using Alembic.
-- **Centralized Error Handling:** Consistent API error responses.
-- **Request Logging:** Capture HTTP methods, response statuses, and processing times.
-- **Automated Testing:** Unit and API integration tests using pytest.
+**GitHub Repository:** https://github.com/Gunjan1201/it-asset-management
+
+## Project Overview
+
+The IT Asset Management System provides a centralized API for managing organizational IT equipment and tracking asset assignments.
+
+The application supports asset lifecycle management, employee records, assignment tracking, user authentication, and role-based access control.
+
+It also integrates with an external REST API to demonstrate asynchronous HTTP communication, response validation, and error handling.
+
+## Architecture
+
+```text
+                  API Client
+             (Swagger / HTTP Client)
+                       |
+                       v
+                FastAPI Application
+                       |
+          +------------+------------+
+          |            |            |
+          v            v            v
+       Assets      Employees    Assignments
+          |            |            |
+          +------------+------------+
+                       |
+                       v
+                SQLAlchemy ORM
+                       |
+                       v
+                Neon PostgreSQL
+
+                External API
+                       ^
+                       |
+                  HTTPX Client
+```
+
+The application runs inside a Docker container and is deployed on Render. Neon PostgreSQL provides persistent database storage independently of the application container.
 
 ## Technology Stack
 
 | Category | Technologies |
 |---|---|
-| Language | Python |
+| Language | Python 3.15 |
 | API Framework | FastAPI |
-| Database | SQLite |
-| ORM | SQLAlchemy |
 | Data Validation | Pydantic |
+| ORM | SQLAlchemy |
+| Database | PostgreSQL, SQLite |
 | Database Migrations | Alembic |
-| Authentication | JWT (PyJWT) |
-| Password Hashing | Argon2 |
-| Configuration | Pydantic Settings |
+| Authentication | JWT, PyJWT |
+| Password Hashing | Argon2, pwdlib |
+| HTTP Client | HTTPX |
 | Testing | pytest, HTTPX |
 | Code Quality | Ruff |
 | Package Management | uv |
-| ASGI Server | Uvicorn |
+| Containerization | Docker, Docker Compose |
+| Database Hosting | Neon |
+| Application Hosting | Render |
+| Version Control | Git, GitHub |
 
-## Project Architecture
+## Features
 
-```text
-it-asset-management/
-│
-├── src/
-│   └── it_asset_management/
-│       ├── database/
-│       │   ├── auth.py
-│       │   ├── connection.py
-│       │   ├── dependencies.py
-│       │   └── permissions.py
-│       │
-│       ├── models/
-│       │   ├── asset.py
-│       │   ├── assignment.py
-│       │   ├── employee.py
-│       │   ├── enums.py
-│       │   ├── roles.py
-│       │   └── user.py
-│       │
-│       ├── routers/
-│       │   ├── asset.py
-│       │   ├── assignment.py
-│       │   ├── employee.py
-│       │   └── user.py
-│       │
-│       ├── schemas/
-│       ├── services/
-│       │
-│       ├── config.py
-│       ├── create_admin.py
-│       ├── exception_handlers.py
-│       ├── logging_config.py
-│       ├── main.py
-│       ├── middleware.py
-│       └── security.py
-│
-├── migrations/
-│   └── versions/
-│
-├── tests/
-├── data/
-├── .env.example
-├── .gitignore
-├── alembic.ini
-├── pyproject.toml
-└── README.md
-```
+### Asset Management
+- Create, retrieve, update, and delete IT asset records.
+- Track asset tags, names, categories, manufacturers, and model numbers.
+- Maintain purchase details, warranty information, and asset status.
+- Track asset locations.
+- Search, filter, and paginate asset records.
 
-*The architecture above describes the main application structure. Keep the tree aligned with the actual files in your repository.*
+### Employee Management
+- Maintain employee records and organizational details.
+- Track employee numbers, departments, job titles, and active status.
+- Search employees using multiple fields.
+- Filter and paginate employee records.
 
-## Requirements
+### Asset Assignments
+- Assign IT assets to employees.
+- Track assignment and return dates.
+- Maintain assignment notes.
+- Retrieve assignment history.
+- Filter assignments by employee, asset, and assignment status.
+
+### Authentication and Authorization
+- User registration and login.
+- JWT-based authentication.
+- Secure password hashing using Argon2.
+- Role-based access control.
+- Admin and IT Technician roles.
+- Protected API endpoints.
+- Public registration cannot assign administrative privileges.
+
+### External API Integration
+- Asynchronous HTTP requests using HTTPX.
+- Integration with JSONPlaceholder.
+- Pydantic validation of external API responses.
+- Timeout and connection error handling.
+- HTTP error handling.
+- Invalid JSON and response validation handling.
+
+### Application Reliability
+- Centralized exception handling.
+- Request logging.
+- Request processing-time tracking.
+- Environment-based configuration.
+- Automated tests for application services and API behavior.
+
+## Live Application
+
+The application is deployed on Render and uses Neon PostgreSQL.
+
+| Resource | URL |
+|---|---|
+| Live API | https://it-asset-management-api-zxv9.onrender.com |
+| Swagger UI | https://it-asset-management-api-zxv9.onrender.com/docs |
+| Health Check | https://it-asset-management-api-zxv9.onrender.com/health |
+
+The free Render service may spin down after inactivity. The first request after it sleeps can take approximately one minute to respond.
+
+## Local Development Setup
+
+### Prerequisites
 
 - Python 3.15
 - uv
 - Git
-
-## Installation
+- PostgreSQL (optional for local development)
 
 ### 1. Clone the repository
 
@@ -114,37 +152,31 @@ uv sync
 Create a `.env` file in the project root.
 
 ```env
-JWT_SECRET_KEY=replace_with_a_secure_secret
+JWT_SECRET_KEY=replace_with_a_secret_at_least_32_characters
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
 LOG_LEVEL=INFO
 ```
 
-Generate a secure JWT secret:
+For local SQLite development, leave `DATABASE_URL` unset. The application uses its local SQLite database by default.
 
-```bash
-uv run python -c "import secrets; print(secrets.token_urlsafe(48))"
+To use PostgreSQL, add:
+
+```env
+DATABASE_URL=postgresql://username:password@hostname/database?sslmode=require
 ```
 
-Copy the generated value into `JWT_SECRET_KEY`.
+Replace the example connection string with your own database credentials.
 
-Never commit your `.env` file or expose your JWT secret.
+Never commit `.env` or database credentials to GitHub.
 
-### 4. Apply database migrations
+### 4. Run database migrations
 
 ```bash
 uv run alembic upgrade head
 ```
 
-### 5. Create the administrator account
-
-```bash
-uv run python -m it_asset_management.create_admin
-```
-
-Follow the prompts to create the initial administrator account.
-
-### 6. Start the API
+### 5. Start the application
 
 ```bash
 uv run uvicorn it_asset_management.main:app --reload
@@ -152,143 +184,148 @@ uv run uvicorn it_asset_management.main:app --reload
 
 The API will be available at:
 
-http://127.0.0.1:8000
-
-## API Documentation
-
-FastAPI automatically generates interactive API documentation.
-
-| Resource | URL |
-|---|---|
-| Swagger UI | http://127.0.0.1:8000/docs |
-| ReDoc | http://127.0.0.1:8000/redoc |
-| OpenAPI Schema | http://127.0.0.1:8000/openapi.json |
-| Health Check | http://127.0.0.1:8000/health |
-
-## Authentication and Authorization
-
-The API uses JWT bearer authentication.
-
-### Authentication workflow
-
-1. Register a user account.
-2. Log in using the registered credentials.
-3. Receive a JWT access token.
-4. Include the token in the Authorization header.
-5. Access protected API endpoints based on the user's role.
-
-Example:
-
-```http
-Authorization: Bearer YOUR_ACCESS_TOKEN
+```text
+http://localhost:8000
 ```
 
-### User roles
+Swagger documentation:
 
-| Role | Permissions |
-|---|---|
-| Administrator | Full asset management and employee administration |
-| IT Technician | View assets and employees, manage permitted asset operations and assignments |
+```text
+http://localhost:8000/docs
+```
 
-Public registration creates IT Technician accounts by default. Administrator accounts are created through the CLI bootstrap process.
+Health check:
+
+```text
+http://localhost:8000/health
+```
+
+## Database Configuration
+
+The application supports SQLite for local development and PostgreSQL for hosted deployment.
+
+Database configuration is managed through environment variables.
+
+SQLAlchemy provides database interaction, while Alembic manages schema migrations.
+
+The production deployment uses Neon PostgreSQL.
+
+Existing SQLite records were migrated to PostgreSQL, including asset, employee, user, and assignment records. Foreign-key relationships and record counts were verified after migration.
+
+## Docker Setup
+
+The application includes a Dockerfile and Docker Compose configuration.
+
+### Build and start the application
+
+```bash
+docker compose up -d --build
+```
+
+### Check running containers
+
+```bash
+docker compose ps
+```
+
+### View application logs
+
+```bash
+docker compose logs -f api
+```
+
+### Stop the application
+
+```bash
+docker compose down
+```
+
+The Docker image installs production dependencies and runs FastAPI using a dedicated non-root application user.
+
+The application connects to the configured PostgreSQL database rather than storing production records inside the container.
 
 ## API Endpoints
 
-All API routes use the `/api/v1` prefix.
+The API uses versioned routes under `/api/v1`.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/users/register` | Register a user |
-| POST | `/users/login` | Authenticate and receive JWT |
-| POST | `/assets/` | Create an asset |
-| GET | `/assets/` | List and filter assets |
-| GET | `/assets/{asset_id}` | Retrieve an asset |
-| PUT | `/assets/{asset_id}` | Update an asset |
-| DELETE | `/assets/{asset_id}` | Delete an asset |
-| POST | `/employees/` | Create an employee |
-| GET | `/employees/` | List and search employees |
-| GET | `/employees/{employee_id}` | Retrieve an employee |
-| PUT | `/employees/{employee_id}` | Update an employee |
-| POST | `/assignments/` | Assign an asset |
-| GET | `/assignments/` | List and filter assignments |
-| POST | `/assignments/{assignment_id}/return` | Return an assigned asset |
+| Resource | Endpoint |
+|---|---|
+| Health | `GET /health` |
+| User Registration | `POST /api/v1/users/register` |
+| User Login | `POST /api/v1/users/login` |
+| Assets | `/api/v1/assets/` |
+| Employees | `/api/v1/employees/` |
+| Assignments | `/api/v1/assignments/` |
+| External Users | `GET /api/v1/external/users/{user_id}` |
 
-Use Swagger UI to inspect request schemas, response formats, and required authorization.
+Protected endpoints require a valid JWT access token.
 
-## Database Migrations
-
-Alembic manages database schema changes.
-
-Apply migrations:
-
-```bash
-uv run alembic upgrade head
-```
-
-Check the current migration:
-
-```bash
-uv run alembic current
-```
-
-View migration history:
-
-```bash
-uv run alembic history
-```
-
-Generate a new migration after changing database models:
-
-```bash
-uv run alembic revision --autogenerate -m "describe your change"
-```
+For complete request and response schemas, parameters, and available operations, use the Swagger documentation.
 
 ## Testing
 
-Run the complete test suite:
+The project includes automated tests for API endpoints, authentication, authorization, database behavior, validation, services, and external API failure scenarios.
+
+Run the test suite:
 
 ```bash
 uv run pytest
 ```
 
-Run tests with verbose output:
-
-```bash
-uv run pytest -v
-```
-
-Run code quality checks:
+Check code quality:
 
 ```bash
 uv run ruff check .
 ```
 
-Automatically fix supported linting issues:
+Check formatting:
 
 ```bash
-uv run ruff check . --fix
+uv run ruff format --check .
 ```
+
+## Deployment
+
+The application is deployed using:
+
+- **GitHub:** Source code and version control.
+- **Docker:** Application containerization.
+- **Render:** Application hosting.
+- **Neon:** Managed PostgreSQL database.
+
+Deployment workflow:
+
+1. Push application changes to the GitHub `capstone` branch.
+2. Render builds the Docker image from the repository.
+3. Render starts the FastAPI application.
+4. FastAPI connects to Neon PostgreSQL using environment variables.
+5. The API becomes accessible through its public HTTPS URL.
+
+Production credentials are configured through Render environment variables and are not stored in the repository.
 
 ## Security Considerations
 
 - Passwords are hashed using Argon2.
-- JWT tokens are signed using a configurable secret.
-- Protected endpoints require authentication.
-- Role-based authorization restricts administrative operations.
-- Database errors and unexpected application errors return controlled responses.
-- Environment secrets are stored outside source code.
+- JWT authentication protects restricted endpoints.
+- Role-based permissions control access.
+- Environment variables keep application secrets outside source code.
+- Database connections use PostgreSQL SSL configuration.
+- Docker runs the application as a non-root user.
+- External API requests include timeout and error handling.
 
 ## Future Improvements
 
-- PostgreSQL database support.
-- Docker containerization.
-- Automated CI/CD using GitHub Actions.
-- Frontend dashboard.
-- Asset lifecycle reporting and analytics.
-- Cloud deployment.
-- Integration with enterprise identity providers.
+- Frontend dashboard for IT asset management.
+- Asset depreciation and lifecycle reporting.
+- Audit logs for asset changes.
+- Advanced reporting and analytics.
+- Automated notifications for warranty expiration.
+- CI/CD pipeline with automated testing.
 
 ## Author
 
-Gunjan Bhoi
+**Gunjan Bhoi**
 
+GitHub: https://github.com/Gunjan1201
+
+Project: [IT Asset Management System](https://github.com/Gunjan1201/it-asset-management)
