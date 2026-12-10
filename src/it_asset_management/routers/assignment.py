@@ -1,10 +1,14 @@
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from it_asset_management.database.auth import get_current_user
 from it_asset_management.database.dependencies import get_db
 from it_asset_management.models.asset_assignment import AssetAssignment
+from it_asset_management.models.user import User
 from it_asset_management.schemas.assignment import (
     AssignmentCreate,
     AssignmentResponse,
@@ -33,6 +37,7 @@ router = APIRouter(
 )
 def create_assignment(
     assignment_data: AssignmentCreate,
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Session = Depends(get_db),
 ):
     """Assign an available asset to an active employee."""
@@ -70,6 +75,7 @@ def create_assignment(
     response_model=list[AssignmentResponse],
 )
 def get_assignments(
+    current_user: Annotated[User, Depends(get_current_user)],
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=100),
     active_only: bool = False,
@@ -99,6 +105,7 @@ def get_assignments(
 )
 def return_assignment(
     assignment_id: int,
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Session = Depends(get_db),
 ):
     """Record the return of an assigned asset."""

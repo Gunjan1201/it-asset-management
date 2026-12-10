@@ -1,9 +1,17 @@
+
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from it_asset_management.database.dependencies import get_db
+from it_asset_management.database.permissions import (
+    require_admin,
+    require_it_access,
+)
 from it_asset_management.models.enums import AssetCategory, AssetStatus
+from it_asset_management.models.user import User
 from it_asset_management.schemas.asset import (
     AssetCreate,
     AssetResponse,
@@ -38,6 +46,7 @@ router = APIRouter(
 )
 def create_asset(
     asset_data: AssetCreate,
+    current_user: Annotated[User, Depends(require_it_access)],
     db: Session = Depends(get_db),
 ):
     """Create a new asset."""
@@ -56,6 +65,7 @@ def create_asset(
     response_model=list[AssetResponse],
 )
 def get_assets(
+    current_user: Annotated[User, Depends(require_it_access)],
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=100),
     category: AssetCategory | None = None,
@@ -83,6 +93,7 @@ def get_assets(
 )
 def get_asset(
     asset_id: int,
+    current_user: Annotated[User, Depends(require_it_access)],
     db: Session = Depends(get_db),
 ):
     """Retrieve a single asset by ID."""
@@ -104,6 +115,7 @@ def get_asset(
 def update_asset(
     asset_id: int,
     asset_data: AssetUpdate,
+    current_user: Annotated[User, Depends(require_it_access)],
     db: Session = Depends(get_db),
 ):
     """Update an existing asset."""
@@ -124,6 +136,7 @@ def update_asset(
 )
 def delete_asset(
     asset_id: int,
+    current_user: Annotated[User, Depends(require_admin)],
     db: Session = Depends(get_db),
 ):
     """Delete an existing asset."""

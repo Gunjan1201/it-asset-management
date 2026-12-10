@@ -13,7 +13,7 @@ from it_asset_management.main import app
 
 @pytest.fixture
 def client(tmp_path) -> Generator[TestClient, None, None]:
-    """Provide an API client connected to an isolated test database."""
+    """Provide an authenticated API client with an isolated test database."""
 
     database_file = tmp_path / "test_api.db"
 
@@ -37,6 +37,36 @@ def client(tmp_path) -> Generator[TestClient, None, None]:
     app.dependency_overrides[get_db] = override_get_db
 
     test_client = TestClient(app)
+
+    # Register a test user.
+    registration_response = test_client.post(
+        "/api/v1/users/register",
+        json={
+            "email": "testuser@example.com",
+            "full_name": "Test User",
+            "password": "TestPassword123!",
+        },
+    )
+
+    assert registration_response.status_code == 201
+
+    # Log in and retrieve an access token.
+    login_response = test_client.post(
+        "/api/v1/users/login",
+        data={
+            "username": "testuser@example.com",
+            "password": "TestPassword123!",
+        },
+    )
+
+    assert login_response.status_code == 200
+
+    access_token = login_response.json()["access_token"]
+
+    # Authenticate all subsequent API requests.
+    test_client.headers.update(
+        {"Authorization": f"Bearer {access_token}"}
+    )
 
     yield test_client
 
