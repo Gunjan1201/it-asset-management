@@ -9,6 +9,7 @@ from it_asset_management.models.employee import Employee
 from it_asset_management.schemas.employee import (
     EmployeeCreate,
     EmployeeResponse,
+    EmployeeUpdate,
 )
 
 router = APIRouter(
@@ -85,5 +86,43 @@ def get_employee(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Employee not found.",
         )
+
+    return employee
+
+
+@router.patch(
+    "/{employee_id}",
+    response_model=EmployeeResponse,
+)
+def update_employee(
+    employee_id: int,
+    employee_data: EmployeeUpdate,
+    db: Session = Depends(get_db),
+):
+    """Update an existing employee."""
+
+    employee = db.get(Employee, employee_id)
+
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found.",
+        )
+
+    update_data = employee_data.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(employee, field, value)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Employee email already exists.",
+        ) from None
+
+    db.refresh(employee)
 
     return employee
