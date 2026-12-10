@@ -54,6 +54,8 @@ class AssetBase(BaseModel):
         max_length=500,
     )
 
+    location: str | None = Field(default=None, max_length=100)
+
     @model_validator(mode="after")
     def validate_dates(self):
         if (
@@ -83,6 +85,7 @@ class AssetUpdate(BaseModel):
     warranty_expiry: date | None = None
     status: AssetStatus | None = None
     description: str | None = Field(default=None, max_length=500)
+    location: str | None = Field(default=None, max_length=100)
 
     @model_validator(mode="after")
     def validate_non_nullable_fields(self):
