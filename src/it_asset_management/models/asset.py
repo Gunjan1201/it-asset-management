@@ -80,21 +80,21 @@ class Asset(Base):
     )
 
     location: Mapped[str | None] = mapped_column(
-    String(100),
-    nullable=True,
+        String(100),
+        nullable=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(
-    DateTime(timezone=True),
-    default=lambda: datetime.now(UTC),
-    nullable=False,
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        nullable=False,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
-    DateTime(timezone=True),
-    default=lambda: datetime.now(UTC),
-    onupdate=lambda: datetime.now(UTC),
-    nullable=False,
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+        nullable=False,
     )
 
     assignments: Mapped[list["AssetAssignment"]] = relationship(

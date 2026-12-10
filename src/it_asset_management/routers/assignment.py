@@ -1,4 +1,3 @@
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -95,30 +94,18 @@ def get_assignments(
     statement = select(AssetAssignment)
 
     if employee_id is not None:
-        statement = statement.where(
-            AssetAssignment.employee_id == employee_id
-        )
+        statement = statement.where(AssetAssignment.employee_id == employee_id)
 
     if asset_id is not None:
-        statement = statement.where(
-            AssetAssignment.asset_id == asset_id
-        )
+        statement = statement.where(AssetAssignment.asset_id == asset_id)
 
     if active_only:
-        statement = statement.where(
-            AssetAssignment.returned_at.is_(None)
-        )
+        statement = statement.where(AssetAssignment.returned_at.is_(None))
 
     if returned_only:
-        statement = statement.where(
-            AssetAssignment.returned_at.is_not(None)
-        )
+        statement = statement.where(AssetAssignment.returned_at.is_not(None))
 
-    statement = (
-        statement.order_by(AssetAssignment.id)
-        .offset(skip)
-        .limit(limit)
-    )
+    statement = statement.order_by(AssetAssignment.id).offset(skip).limit(limit)
 
     return list(db.scalars(statement).all())
 

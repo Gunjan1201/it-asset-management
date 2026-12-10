@@ -1,4 +1,3 @@
-
 """create initial database tables
 
 Revision ID: e4f1cb088f9a

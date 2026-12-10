@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 import pytest
@@ -231,7 +230,4 @@ def test_returned_asset_can_be_assigned_again(
     ).all()
 
     assert len(assignments) == 2
-    assert sum(
-        assignment.returned_at is None
-        for assignment in assignments
-    ) == 1
+    assert sum(assignment.returned_at is None for assignment in assignments) == 1

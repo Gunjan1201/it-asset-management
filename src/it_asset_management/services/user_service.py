@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,14 +13,10 @@ class UserAlreadyExistsError(Exception):
 def create_user(db: Session, user_data: UserCreate) -> User:
     """Create a new user with a securely hashed password."""
 
-    existing_user = db.scalar(
-        select(User).where(User.email == str(user_data.email))
-    )
+    existing_user = db.scalar(select(User).where(User.email == str(user_data.email)))
 
     if existing_user:
-        raise UserAlreadyExistsError(
-            "A user with this email already exists."
-        )
+        raise UserAlreadyExistsError("A user with this email already exists.")
 
     new_user = User(
         email=str(user_data.email),
@@ -55,9 +50,7 @@ def authenticate_user(
 ) -> User:
     """Authenticate a user using email and password."""
 
-    user = db.scalar(
-        select(User).where(User.email == email)
-    )
+    user = db.scalar(select(User).where(User.email == email))
 
     if user is None:
         raise InvalidCredentialsError("Invalid email or password.")
@@ -69,4 +62,3 @@ def authenticate_user(
         raise InactiveUserError("This account is inactive.")
 
     return user
-

@@ -1,4 +1,3 @@
-
 from getpass import getpass
 
 from pydantic import ValidationError
@@ -16,9 +15,7 @@ def create_first_admin() -> int:
     """Create the first administrator through a secure CLI process."""
 
     with SessionLocal() as db:
-        existing_admin = db.scalar(
-            select(User).where(User.role == UserRole.ADMIN)
-        )
+        existing_admin = db.scalar(select(User).where(User.role == UserRole.ADMIN))
 
         if existing_admin:
             print("An administrator already exists. Bootstrap cancelled.")

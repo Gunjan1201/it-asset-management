@@ -1,4 +1,3 @@
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -76,9 +75,7 @@ def get_employees(
         statement = statement.where(Employee.is_active.is_(True))
 
     if department and department.strip():
-        statement = statement.where(
-            Employee.department.ilike(department.strip())
-        )
+        statement = statement.where(Employee.department.ilike(department.strip()))
 
     if search and search.strip():
         search_term = f"%{search.strip()}%"
