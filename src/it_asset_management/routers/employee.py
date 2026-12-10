@@ -1,0 +1,89 @@
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from it_asset_management.database.dependencies import get_db
+from it_asset_management.models.employee import Employee
+from it_asset_management.schemas.employee import (
+    EmployeeCreate,
+    EmployeeResponse,
+)
+
+router = APIRouter(
+    prefix="/api/v1/employees",
+    tags=["Employees"],
+)
+
+
+@router.post(
+    "/",
+    response_model=EmployeeResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_employee(
+    employee_data: EmployeeCreate,
+    db: Session = Depends(get_db),
+):
+    """Create a new employee."""
+
+    employee = Employee(**employee_data.model_dump())
+
+    db.add(employee)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Employee number or email already exists.",
+        ) from None
+
+    db.refresh(employee)
+
+    return employee
+
+
+@router.get(
+    "/",
+    response_model=list[EmployeeResponse],
+)
+def get_employees(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=100),
+    active_only: bool = False,
+    db: Session = Depends(get_db),
+):
+    """Retrieve employees with pagination and optional active filtering."""
+
+    statement = select(Employee)
+
+    if active_only:
+        statement = statement.where(Employee.is_active.is_(True))
+
+    statement = statement.order_by(Employee.id).offset(skip).limit(limit)
+
+    return list(db.scalars(statement).all())
+
+
+@router.get(
+    "/{employee_id}",
+    response_model=EmployeeResponse,
+)
+def get_employee(
+    employee_id: int,
+    db: Session = Depends(get_db),
+):
+    """Retrieve an employee by ID."""
+
+    employee = db.get(Employee, employee_id)
+
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found.",
+        )
+
+    return employee
