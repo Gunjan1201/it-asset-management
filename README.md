@@ -8,6 +8,10 @@ A RESTful IT Asset Management API built with Python and FastAPI. The application
 
 **GitHub Repository:** https://github.com/Gunjan1201/it-asset-management
 
+**GitHub Repository:** https://github.com/Gunjan1201/it-asset-management-frontend
+
+**Frontend URL:** https://it-asset-management-frontend.netlify.app/
+
 ## Project Overview
 
 The IT Asset Management System provides a centralized API for managing organizational IT equipment and tracking asset assignments.
