@@ -10,6 +10,7 @@ from it_asset_management.routers.assignment import router as assignment_router
 from it_asset_management.routers.employee import router as employee_router
 from it_asset_management.routers.external_api import router as external_api_router
 from it_asset_management.routers.user import router as user_router
+from fastapi.middleware.cors import CORSMiddleware
 
 configure_logging()
 
@@ -20,6 +21,15 @@ app = FastAPI(
 )
 
 app.middleware("http")(request_logging_middleware)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 register_exception_handlers(app)
 
